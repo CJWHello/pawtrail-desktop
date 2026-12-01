@@ -28,6 +28,10 @@ namespace PawTrail
         readonly Button[] cardButtons = new Button[3];
         readonly PetArt[] thumbnails = new PetArt[3];
         readonly RadioButton[] mouseChoices = new RadioButton[2], sizeChoices = new RadioButton[3];
+        readonly RadioButton[] layerChoices = new RadioButton[3];
+        readonly Image layerCat = new Image { Width = 28, Height = 28, Source = PetIcon.ForDisplay(32),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
+        readonly TextBlock layerHint = Label("", 11, Muted, FontWeights.Normal);
         readonly PetArt preview = new PetArt();
         readonly TextBlock currentLook = Label("", 12, "#526546", FontWeights.SemiBold);
         readonly Border knob = new Border(), track = new Border();
@@ -200,8 +204,10 @@ namespace PawTrail
         {
             Border box = new Border { Margin = new Thickness(0, 17, 0, 0), Padding = new Thickness(6, 0, 6, 0),
                 BorderThickness = new Thickness(1), BorderBrush = B(Line), CornerRadius = new CornerRadius(11), Background = B("#F6F5EC") };
+            var options = new StackPanel();
+            box.Child = options;
             UniformGrid groups = new UniformGrid { Rows = 1, Columns = 3 };
-            box.Child = groups;
+            options.Children.Add(groups);
             track.Width = 37; track.Height = 22; track.CornerRadius = new CornerRadius(13);
             knob.Width = knob.Height = 16; knob.Background = B("#FFFDF7"); knob.CornerRadius = new CornerRadius(10);
             knob.VerticalAlignment = VerticalAlignment.Center; knob.Margin = new Thickness(3, 0, 3, 0); track.Child = knob;
@@ -218,6 +224,35 @@ namespace PawTrail
                 if (settings.Size != value) { settings.Size = value; Apply(); }
             });
             groups.Children.Add(SettingGroup("size", "桌宠大小", size));
+            var layerRow = new WrapPanel { Margin = new Thickness(8, 4, 8, 8) };
+            var layerTitle = SettingTitle("layers", "显示层级");
+            layerTitle.Margin = new Thickness(0, 4, 14, 4);
+            layerRow.Children.Add(layerTitle);
+            var layers = ChoiceStrip("显示层级", new[] { "始终置顶", "普通窗口", "暂时隐藏" }, layerChoices, 208, delegate(int index) {
+                bool hidden = index == 2;
+                bool topmost = hidden ? settings.PetTopmost : index == 0;
+                if (settings.PetHidden == hidden && settings.PetTopmost == topmost) return;
+                settings.PetHidden = hidden;
+                settings.PetTopmost = topmost;
+                Apply();
+            });
+            layers.Margin = new Thickness(0, 3, 12, 3);
+            layerRow.Children.Add(layers);
+            layerChoices[2].ToolTip = "从托盘菜单选择「显示桌宠」即可恢复";
+            var example = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var stack = new Grid { Width = 50, Height = 33, Margin = new Thickness(0, 0, 6, 0), IsHitTestVisible = false };
+            var sampleWindow = new Border { Width = 38, Height = 24, HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top, BorderBrush = B("#79907F"), BorderThickness = new Thickness(1),
+                Background = B("#D5E2D5"), CornerRadius = new CornerRadius(3) };
+            sampleWindow.Child = new Border { Height = 5, Background = B("#91A891"),
+                VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(2, 2, 0, 0) };
+            stack.Children.Add(sampleWindow);
+            RenderOptions.SetBitmapScalingMode(layerCat, BitmapScalingMode.NearestNeighbor);
+            stack.Children.Add(layerCat);
+            example.Children.Add(stack);
+            example.Children.Add(layerHint);
+            layerRow.Children.Add(example);
+            options.Children.Add(new Border { BorderBrush = B(Line), BorderThickness = new Thickness(0, 1, 0, 0), Child = layerRow });
             return box;
         }
 
@@ -351,6 +386,11 @@ namespace PawTrail
             if (!settings.InputEnabled && activeDemo < 0) preview.ClearKeyFeedback();
             preview.MouseOnLeft = settings.MouseOnLeft;
             mouseChoices[settings.MouseOnLeft ? 0 : 1].IsChecked = true;
+            layerChoices[settings.PetHidden ? 2 : settings.PetTopmost ? 0 : 1].IsChecked = true;
+            layerCat.Visibility = settings.PetHidden ? Visibility.Hidden : Visibility.Visible;
+            Panel.SetZIndex(layerCat, settings.PetTopmost ? 1 : -1);
+            layerHint.Text = settings.PetHidden ? "从托盘菜单选择「显示桌宠」即可恢复"
+                : settings.PetTopmost ? "显示在普通窗口上方" : "其他窗口可以盖住桌宠";
             for (int i = 0; i < 3; i++)
             {
                 thumbnails[i].MouseOnLeft = settings.MouseOnLeft;
@@ -480,6 +520,7 @@ namespace PawTrail
                 switch (glyph)
                 {
                     case "tick": Path(dc,"M5.8,12 L10.2,16.2 18.5,8",null,color,2.7); break;
+                    case "layers": Path(dc,"M2.5,8 L12,3.5 L21.5,8 L12,12.5 Z M2.5,12 L12,16.5 L21.5,12 M2.5,16 L12,20.5 L21.5,16",null,color,1.5); break;
                     case "close": Path(dc,"M8,8 L16,16 M16,8 L8,16",null,color,1.45); break;
                     case "arrow": Path(dc,"M5,12 L18,12 M13,6.8 L18.2,12 13,17.2",null,color,1.8); break;
                     case "keyboard": Path(dc,"M3,5.5 H21 Q22,5.5 22,6.5 V17.5 Q22,18.5 21,18.5 H3 Q2,18.5 2,17.5 V6.5 Q2,5.5 3,5.5Z M5.5,9 H6 M9.5,9 H10 M13.5,9 H14 M17.5,9 H18 M5.5,12 H6 M9.5,12 H10 M13.5,12 H14 M17.5,12 H18 M8,15 H16",null,color,1.5); break;

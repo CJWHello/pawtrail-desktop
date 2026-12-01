@@ -297,7 +297,7 @@ namespace PawTrail
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
             ShowActivated = false;
-            Topmost = true;
+            Topmost = settings.PetTopmost;
             Focusable = false;
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = SystemParameters.WorkArea.Left;
@@ -344,6 +344,7 @@ namespace PawTrail
 
         public void RefreshState()
         {
+            Topmost = settings.PetTopmost;
             Width = Widths[Math.Max(0, Math.Min(2, settings.Size))];
             Height = Width * 0.75;
             art.Skin = Math.Max(0, Math.Min(2, settings.Skin));

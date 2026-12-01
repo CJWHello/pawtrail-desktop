@@ -2,9 +2,9 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <!-- Keep UpgradeCode and component GUIDs across releases. Give each new
        product version a new Product Id; keep it stable for this release. -->
-  <Product Id="{A90F7B12-DAE7-4B9B-9D70-F3082BE8FDC3}"
+  <Product Id="{0206EB22-8D65-4859-A3C3-64E52FAD934B}"
            UpgradeCode="{9BAADCA6-1F65-4AC8-8B09-C8A722A1F702}"
-           Name="爪印小屋" Manufacturer="PawTrail" Version="1.0.8"
+           Name="爪印小屋" Manufacturer="PawTrail" Version="1.0.9"
            Language="2052" Codepage="936">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
              InstallPrivileges="limited" SummaryCodepage="936"

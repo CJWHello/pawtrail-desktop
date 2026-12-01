@@ -9,8 +9,8 @@ using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using Forms = System.Windows.Forms;
 
-[assembly: AssemblyVersion("1.0.8.0")]
-[assembly: AssemblyFileVersion("1.0.8.0")]
+[assembly: AssemblyVersion("1.0.9.0")]
+[assembly: AssemblyFileVersion("1.0.9.0")]
 
 namespace PawTrail
 {
@@ -53,6 +53,8 @@ namespace PawTrail
         public int Size { get; set; }
         public bool InputEnabled { get; set; }
         public bool MouseOnLeft { get; set; }
+        public bool PetTopmost { get; set; }
+        public bool PetHidden { get; set; }
         public bool HasPosition { get; set; }
         public int LeftPx { get; set; }
         public int TopPx { get; set; }
@@ -61,6 +63,7 @@ namespace PawTrail
         {
             Size = 1;
             InputEnabled = true;
+            PetTopmost = true;
         }
 
         internal static string FilePath
@@ -82,6 +85,7 @@ namespace PawTrail
                     bool flag;
                     if (pair[0] == "inputEnabled" && bool.TryParse(pair[1], out flag)) result.InputEnabled = flag;
                     if (pair[0] == "mouseOnLeft" && bool.TryParse(pair[1], out flag)) result.MouseOnLeft = flag;
+                    if (pair[0] == "petTopmost" && bool.TryParse(pair[1], out flag)) result.PetTopmost = flag;
                     if (!int.TryParse(pair[1], out index)) continue;
                     if (pair[0] == "leftPx") left = index;
                     if (pair[0] == "topPx") top = index;
@@ -111,6 +115,7 @@ namespace PawTrail
                 writer.WriteLine("size=" + Size);
                 writer.WriteLine("inputEnabled=" + InputEnabled);
                 writer.WriteLine("mouseOnLeft=" + MouseOnLeft);
+                writer.WriteLine("petTopmost=" + PetTopmost);
                 if (HasPosition)
                 {
                     writer.WriteLine("leftPx=" + LeftPx);
@@ -130,6 +135,7 @@ namespace PawTrail
         private Studio studio;
         private Forms.NotifyIcon tray;
         private Forms.ContextMenuStrip trayMenu;
+        private Forms.ToolStripItem togglePet;
         private Icon icon;
         private bool exiting;
         private bool saveErrorReported;
@@ -174,6 +180,10 @@ namespace PawTrail
             icon = PetIcon.ForTray();
             trayMenu = new Forms.ContextMenuStrip();
             trayMenu.Items.Add("打开桌宠工作室", null, delegate { ShowStudio(); });
+            togglePet = trayMenu.Items.Add("隐藏桌宠", null, delegate {
+                settings.PetHidden = !settings.PetHidden;
+                ApplyChanges();
+            });
             trayMenu.Items.Add(new Forms.ToolStripSeparator());
             trayMenu.Items.Add("退出爪印小屋", null, delegate { ExitApp(); });
             tray = new Forms.NotifyIcon { Icon = icon, Text = "爪印小屋 · 双击打开工作室", ContextMenuStrip = trayMenu, Visible = true };
@@ -204,6 +214,9 @@ namespace PawTrail
         private void ApplyChanges()
         {
             pet.RefreshState();
+            if (settings.PetHidden && pet.IsVisible) pet.Hide();
+            else if (!settings.PetHidden && !pet.IsVisible) pet.Show();
+            togglePet.Text = settings.PetHidden ? "显示桌宠" : "隐藏桌宠";
             if (studio != null) studio.RefreshState();
             try { settings.Save(Settings.FilePath); }
             catch (IOException) { ReportSaveError(); }
